@@ -2062,7 +2062,7 @@ function updateSchedulePreviewUI() {
 }
 
 function listenScheduleSettings() {
-    db.collection("settings").doc("schedule").onSnapshot(doc => {
+    db.collection("settings").doc("schedule").get().then(doc => {
         if (doc.exists) {
             currentScheduleData = doc.data();
         } else {
@@ -2076,11 +2076,10 @@ function listenScheduleSettings() {
         if (currentScheduleData?.auto_schedule) {
             runAutoScheduleCheck();
         }
-    }, error => {
-        console.error("Error listening schedule settings:", error);
+    }).catch(error => {
+        console.error("Error loading schedule settings:", error);
     });
 }
-
 window.openScheduleModal = function() {
     const modal = document.getElementById("scheduleModal");
     const titleEl = document.getElementById("scheduleModalTitle");
@@ -2154,15 +2153,15 @@ function normalizeRoomNumOnly(val) {
 }
 
 function listenBeritaAcara() {
-    db.collection("berita_acara").onSnapshot(snapshot => {
+    db.collection("berita_acara").get().then(snapshot => {
         latestBeritaAcaraRecords = snapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         }));
         refreshBeritaAcaraDateFilter();
         renderBeritaAcaraAdminTable();
-    }, error => {
-        console.error("Error listening berita_acara:", error);
+    }).catch(error => {
+        console.error("Error loading berita_acara:", error);
     });
 }
 
@@ -2825,7 +2824,7 @@ window.handleClearMasterStudents = async function() {
 };
 
 function listenStudentSettings() {
-    db.collection("settings").doc("students").onSnapshot(doc => {
+    db.collection("settings").doc("students").get().then(doc => {
         if (doc.exists && Array.isArray(doc.data().daftar_siswa)) {
             currentMasterStudentList = doc.data().daftar_siswa;
         } else {
@@ -2850,8 +2849,8 @@ function listenStudentSettings() {
         }
 
         renderAttendanceRecap();
-    }, error => {
-        console.error("Error listening student settings:", error);
+    }).catch(error => {
+        console.error("Error loading student settings:", error);
     });
 }
 
