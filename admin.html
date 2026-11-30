@@ -3494,15 +3494,15 @@ window.handleClearMasterGuru = async function() {
 };
 
 function listenPasSettings() {
-    db.collection("settings").doc("pas").onSnapshot(doc => {
+    db.collection("settings").doc("pas").get().then(doc => {
         if (doc.exists && Array.isArray(doc.data().daftar_guru)) {
             currentMasterTeacherList = doc.data().daftar_guru;
         } else {
             currentMasterTeacherList = [];
         }
         updateGuruSyncPreview();
-    }, error => {
-        console.error("Error listening settings:", error);
+    }).catch(error => {
+        console.error("Error loading settings:", error);
     });
 }
 
@@ -3637,6 +3637,7 @@ async function handleSaveToken() {
         document.getElementById("admMapel").value = "";
         document.getElementById("admUrl").value = "";
         document.getElementById("admIsActive").checked = true;
+        listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal menyimpan: " + error.message, "error");
@@ -3653,6 +3654,7 @@ window.handleToggleToken = async function(docId, newStatus) {
             isActive: newStatus
         });
         showToast(newStatus ? "Ujian berhasil diaktifkan." : "Ujian berhasil dinonaktifkan.", "success");
+        listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal mengubah status: " + error.message, "error");
@@ -3664,6 +3666,7 @@ window.handleDeleteToken = async function(docId, tokenName) {
     try {
         await db.collection("exams").doc(docId).delete();
         showToast("Token berhasil dihapus.", "success");
+        listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal menghapus token: " + error.message, "error");
@@ -3749,6 +3752,7 @@ window.handleBulkResetTokens = async function() {
         });
         await batch.commit();
         showToast(`${snapshot.size} ujian berhasil direset.`, "success");
+        listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal reset token: " + error.message, "error");
@@ -3772,6 +3776,7 @@ window.handleBulkResetAttendance = async function() {
             await batch.commit();
         }
         showToast(`${docs.length} data presensi berhasil dihapus.`, "success");
+        listenAttendances();
     } catch (error) {
         console.error(error);
         showToast("Gagal reset presensi: " + error.message, "error");
@@ -3783,6 +3788,7 @@ window.hapusPresensi = async function(docId, nama) {
     try {
         await db.collection("attendances").doc(docId).delete();
         showToast(`Presensi ${nama} berhasil direset.`, "success");
+        listenAttendances();
     } catch (error) {
         console.error(error);
         showToast("Gagal reset presensi: " + error.message, "error");
@@ -3951,10 +3957,10 @@ function renderExamsList() {
 }
 
 /* =========================================================
-   LISTEN EXAMS & ATTENDANCES
+   LOAD EXAMS & ATTENDANCES (HEMAT KUOTA .GET)
 ========================================================= */
 function listenExams() {
-    db.collection("exams").onSnapshot(snapshot => {
+    db.collection("exams").get().then(snapshot => {
         const teacherCount = document.getElementById("teacherExamCount");
         const totalExams = document.getElementById("statTotalExams");
         const activeExams = document.getElementById("statActiveExams");
@@ -4039,14 +4045,14 @@ function listenExams() {
         if (hasUnsyncedWithSchedule && currentScheduleData?.slots?.length) {
             syncExamsWithSchedule(currentScheduleData.slots, currentSchedVersion);
         }
-    }, error => {
-        console.error("Error listening exams:", error);
+    }).catch(error => {
+        console.error("Error loading exams:", error);
         showToast("Gagal memuat data ujian.", "error");
     });
 }
 
 function listenAttendances() {
-    db.collection("attendances").onSnapshot(snapshot => {
+    db.collection("attendances").get().then(snapshot => {
         const tbody = document.getElementById("attendanceTableBody");
         const count = document.getElementById("attendanceCount");
         const stat = document.getElementById("statTotalAttendances");
@@ -4120,8 +4126,8 @@ function listenAttendances() {
         tbody.innerHTML = html;
         refreshRecapFilterOptions();
         renderAttendanceRecap();
-    }, error => {
-        console.error("Error listening attendance:", error);
+    }).catch(error => {
+        console.error("Error loading attendance:", error);
         showToast("Gagal memuat data presensi.", "error");
     });
 }
@@ -4196,6 +4202,7 @@ window.importGuruFromCSV = async function() {
             status.textContent = `Selesai — ${berhasil} akun dibuat & disinkronkan ke Master Daftar Guru.`;
             input.value = "";
             await secondaryApp.delete();
+            listenPasSettings();
         } catch (error) {
             console.error(error);
             showToast("Import gagal: " + error.message, "error");
