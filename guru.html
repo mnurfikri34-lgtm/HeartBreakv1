@@ -468,7 +468,7 @@
 
                             <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold text-white">
                                 <span class="w-2 h-2 bg-green-300 rounded-full pulse-dot"></span>
-                                Sistem Online
+                                Sistem Online • Hemat Kuota
                             </span>
 
                             <span id="scheduleSyncBadge"
@@ -714,19 +714,34 @@
             </div>
 
 
-            <button
-                onclick="openAddModal()"
-                class="inline-flex items-center justify-center gap-2
-                       px-5 py-3 rounded-xl
-                       bg-indigo-600 hover:bg-indigo-700
-                       text-white font-bold shadow-lg shadow-indigo-500/20
-                       transition active:scale-[.98]">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                    type="button"
+                    onclick="refreshTeacherDataManual()"
+                    class="inline-flex items-center justify-center gap-2
+                           px-4 py-3 rounded-xl
+                           bg-white dark:bg-slate-900
+                           border border-slate-200 dark:border-slate-700
+                           hover:bg-slate-50 dark:hover:bg-slate-800
+                           text-slate-700 dark:text-slate-200
+                           font-bold text-sm transition">
+                    🔄 Cek Token / Segarkan
+                </button>
 
-                <span class="text-lg">＋</span>
+                <button
+                    onclick="openAddModal()"
+                    class="inline-flex items-center justify-center gap-2
+                           px-5 py-3 rounded-xl
+                           bg-indigo-600 hover:bg-indigo-700
+                           text-white font-bold shadow-lg shadow-indigo-500/20
+                           transition active:scale-[.98]">
 
-                Buat Ujian
+                    <span class="text-lg">＋</span>
 
-            </button>
+                    Buat Ujian
+
+                </button>
+            </div>
 
         </div>
 
@@ -1119,7 +1134,7 @@
                     Absensi & Berita Acara Ujian
                 </h2>
                 <p id="proctorModalSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Pantau kehadiran peserta ruang secara real-time dan isi berita acara pelaksanaan.
+                    Pantau kehadiran peserta ruang dan isi berita acara pelaksanaan.
                 </p>
             </div>
 
@@ -1215,22 +1230,30 @@
                     </div>
                 </div>
 
-                <!-- DAFTAR SISWA HADIR (AUTO REAL-TIME DARI ATTENDANCES) -->
+                <!-- DAFTAR SISWA HADIR (HEMAT KUOTA: MUAT ON-DEMAND) -->
                 <div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                         <div>
                             <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">
-                                Daftar Peserta Hadir di Ruang Ini (Real-Time)
+                                Daftar Peserta Hadir di Ruang Ini
                             </h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">
-                                Otomatis muncul saat siswa check-in di aplikasi CBT pada ruangan ini.
+                            <p id="attendanceLastUpdatedLabel" class="text-xs text-slate-500 dark:text-slate-400">
+                                Klik "Segarkan Absensi" saat diperlukan untuk hemat kuota server.
                             </p>
                         </div>
-                        <input id="proctorSearchStudent"
-                               type="text"
-                               oninput="renderProctorAttendanceTable()"
-                               placeholder="Cari nama / NISN siswa..."
-                               class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-indigo-500">
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    id="btnRefreshAttendance"
+                                    onclick="refreshRoomAttendanceManual()"
+                                    class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold whitespace-nowrap transition">
+                                🔄 Segarkan Absensi
+                            </button>
+                            <input id="proctorSearchStudent"
+                                   type="text"
+                                   oninput="renderProctorAttendanceTable()"
+                                   placeholder="Cari nama / NISN..."
+                                   class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-indigo-500">
+                        </div>
                     </div>
 
                     <div class="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
@@ -1618,24 +1641,46 @@
 <script>
 
     // =========================================================
-    // FIREBASE CONFIG
+    // FIREBASE CONFIG & CACHE PERSISTENCE (HEMAT READS)
     // =========================================================
 
     const firebaseConfig = {
-  apiKey: "AIzaSyDZZH9BxDzeOkCJz5fMyIZX43axkkUBkEY",
-  authDomain: "h2vs-1cf2e.firebaseapp.com",
-  projectId: "h2vs-1cf2e",
-  storageBucket: "h2vs-1cf2e.firebasestorage.app",
-  messagingSenderId: "320395046758",
-  appId: "1:320395046758:web:f81acc3bde5ef5a2daa2a7",
-  measurementId: "G-M8655Z9TDV"
-};
-
+        apiKey: "AIzaSyDZZH9BxDzeOkCJz5fMyIZX43axkkUBkEY",
+        authDomain: "h2vs-1cf2e.firebaseapp.com",
+        projectId: "h2vs-1cf2e",
+        storageBucket: "h2vs-1cf2e.firebasestorage.app",
+        messagingSenderId: "320395046758",
+        appId: "1:320395046758:web:f81acc3bde5ef5a2daa2a7",
+        measurementId: "G-M8655Z9TDV"
+    };
 
     firebase.initializeApp(firebaseConfig);
 
     const auth = firebase.auth();
     const db = firebase.firestore();
+
+    // Aktifkan cache lokal IndexedDB agar tidak baca ulang dari server
+    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+    const CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 jam untuk jadwal & master guru
+
+    function getLocalCache(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+            return parsed.data;
+        } catch {
+            return null;
+        }
+    }
+
+    function setLocalCache(key, data) {
+        try {
+            localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+        } catch {}
+    }
 
 
     // =========================================================
@@ -1648,9 +1693,6 @@
     let deleteTargetId = null;
     let editingExamId = null;
     let editingOriginalExam = null;
-    let unsubscribeExams = null;
-    let unsubscribeSchedule = null;
-    let unsubscribePasMaster = null;
 
     let officialScheduleData = null;
     let selectedScheduleSlot = null;
@@ -1661,7 +1703,7 @@
     let activeProctorDuty = null;
     let roomPresentStudents = [];
     let roomAbsentStudents = [];
-    let unsubscribeRoomAttendance = null;
+    let lastAttendanceFetchTs = 0;
 
 
     // =========================================================
@@ -1710,30 +1752,13 @@
             updateGreeting();
             updateDate();
 
-            listenOfficialSchedule();
-            listenMasterTeacherInfo();
-            loadTeacherExams(user.uid);
+            fetchOfficialSchedule(false);
+            fetchMasterTeacherInfo(false);
+            loadTeacherExams(user.uid, false);
 
         } else {
 
             currentUser = null;
-
-            if (unsubscribeExams) {
-                unsubscribeExams();
-                unsubscribeExams = null;
-            }
-            if (unsubscribeSchedule) {
-                unsubscribeSchedule();
-                unsubscribeSchedule = null;
-            }
-            if (unsubscribePasMaster) {
-                unsubscribePasMaster();
-                unsubscribePasMaster = null;
-            }
-            if (unsubscribeRoomAttendance) {
-                unsubscribeRoomAttendance();
-                unsubscribeRoomAttendance = null;
-            }
 
             loginSection.classList.remove("hidden");
             dashboardSection.classList.add("hidden");
@@ -1744,57 +1769,69 @@
 
 
     // =========================================================
-    // SINKRONISASI JADWAL RESMI (DARI SETTINGS/SCHEDULE)
+    // SINKRONISASI JADWAL RESMI (CACHE-FIRST, 1 READ PER 2 JAM)
     // =========================================================
 
-    function listenOfficialSchedule() {
+    async function fetchOfficialSchedule(forceServer = false) {
 
-        if (unsubscribeSchedule) {
-            unsubscribeSchedule();
+        if (!forceServer) {
+            const cached = getLocalCache("a2s_cache_schedule_v1");
+            if (cached) {
+                officialScheduleData = cached;
+                updateScheduleUI();
+                renderTeacherProctorSchedule();
+                populateProctorSessionDropdown();
+                return;
+            }
         }
 
-        unsubscribeSchedule = db
-            .collection("settings")
-            .doc("schedule")
-            .onSnapshot(
-                doc => {
-
-                    officialScheduleData = doc.exists ? doc.data() : null;
-
+        try {
+            const doc = await db.collection("settings").doc("schedule").get({ source: "server" });
+            officialScheduleData = doc.exists ? doc.data() : null;
+            if (officialScheduleData) {
+                setLocalCache("a2s_cache_schedule_v1", officialScheduleData);
+            }
+            updateScheduleUI();
+            renderTeacherProctorSchedule();
+            populateProctorSessionDropdown();
+        } catch (error) {
+            console.error("Error fetching schedule:", error);
+            try {
+                const fallback = await db.collection("settings").doc("schedule").get({ source: "cache" });
+                if (fallback.exists) {
+                    officialScheduleData = fallback.data();
                     updateScheduleUI();
                     renderTeacherProctorSchedule();
                     populateProctorSessionDropdown();
-
-                },
-                error => {
-                    console.error("Error listening schedule:", error);
                 }
-            );
+            } catch {}
+        }
 
     }
 
-    function listenMasterTeacherInfo() {
+    async function fetchMasterTeacherInfo(forceServer = false) {
 
-        if (unsubscribePasMaster) {
-            unsubscribePasMaster();
+        if (!forceServer) {
+            const cached = getLocalCache("a2s_cache_pas_teachers_v1");
+            if (Array.isArray(cached)) {
+                masterTeachersList = cached;
+                renderTeacherProctorSchedule();
+                return;
+            }
         }
 
-        unsubscribePasMaster = db
-            .collection("settings")
-            .doc("pas")
-            .onSnapshot(
-                doc => {
-                    if (doc.exists && Array.isArray(doc.data().daftar_guru)) {
-                        masterTeachersList = doc.data().daftar_guru;
-                    } else {
-                        masterTeachersList = [];
-                    }
-                    renderTeacherProctorSchedule();
-                },
-                error => {
-                    console.error("Error listening pas master:", error);
-                }
-            );
+        try {
+            const doc = await db.collection("settings").doc("pas").get({ source: "server" });
+            if (doc.exists && Array.isArray(doc.data().daftar_guru)) {
+                masterTeachersList = doc.data().daftar_guru;
+                setLocalCache("a2s_cache_pas_teachers_v1", masterTeachersList);
+            } else {
+                masterTeachersList = [];
+            }
+            renderTeacherProctorSchedule();
+        } catch (error) {
+            console.error("Error fetching pas master:", error);
+        }
 
     }
 
@@ -1991,7 +2028,7 @@
 
 
     // =========================================================
-    // PENGAWAS RUANG: ABSENSI & BERITA ACARA
+    // PENGAWAS RUANG: ABSENSI & BERITA ACARA (HEMAT KUOTA)
     // =========================================================
 
     function populateProctorSessionDropdown() {
@@ -2024,7 +2061,6 @@
 
         if (dutyIndex !== null && myProctorDuties[dutyIndex]) {
             const duty = myProctorDuties[dutyIndex];
-            // Sinkronkan pilihan dropdown jika cocok
             const slots = Array.isArray(officialScheduleData?.slots) ? officialScheduleData.slots : [];
             const select = document.getElementById("proctorSessionSelect");
             slots.forEach((s, sIdx) => {
@@ -2050,7 +2086,6 @@
             openProctorModal(0);
             return;
         } else {
-            // Mode manual jika belum ada jadwal terdeteksi
             const todayStr = new Date().toLocaleDateString("id-ID", {
                 weekday: "long", day: "numeric", month: "long", year: "numeric"
             });
@@ -2071,10 +2106,6 @@
     }
 
     function closeProctorModal() {
-        if (unsubscribeRoomAttendance) {
-            unsubscribeRoomAttendance();
-            unsubscribeRoomAttendance = null;
-        }
         const modal = document.getElementById("proctorModal");
         modal.classList.add("hidden");
         modal.classList.remove("flex");
@@ -2121,7 +2152,6 @@
         document.getElementById("proctorModalSubtitle").textContent =
             `${duty.dateRaw || duty.date} • Pukul ${duty.timeLabel} WIB • Kelas ${duty.kelas || "-"}`;
 
-        // Isi form Berita Acara
         document.getElementById("baTanggal").value = duty.dateRaw || duty.date || "";
         document.getElementById("baWaktu").value = `${duty.timeLabel || ""} WIB`;
         document.getElementById("baMapel").value = duty.mapel || "";
@@ -2132,9 +2162,8 @@
         document.getElementById("baCatatan").value = "Ujian berjalan dengan tertib, aman, dan lancar.";
 
         renderAbsentStudentsList();
-        listenRoomAttendances(duty);
+        fetchRoomAttendancesOnce(duty);
 
-        // Cek apakah berita acara sesi ini sudah pernah disimpan
         try {
             const docId = getBeritaAcaraDocId(duty);
             const snap = await db.collection("berita_acara").doc(docId).get();
@@ -2164,89 +2193,125 @@
             .trim();
     }
 
-    function listenRoomAttendances(duty) {
-        if (unsubscribeRoomAttendance) {
-            unsubscribeRoomAttendance();
-            unsubscribeRoomAttendance = null;
+    async function refreshRoomAttendanceManual() {
+        if (!activeProctorDuty) return;
+        const now = Date.now();
+        if (now - lastAttendanceFetchTs < 15000) {
+            showToast("Data baru saja diperbarui. Tunggu beberapa detik.", "success");
+            return;
+        }
+        await fetchRoomAttendancesOnce(activeProctorDuty);
+        showToast("Daftar hadir ruang diperbarui.", "success");
+    }
+
+    async function fetchRoomAttendancesOnce(duty) {
+        const tbody = document.getElementById("proctorAttendanceTbody");
+        const statusLabel = document.getElementById("attendanceLastUpdatedLabel");
+        const refreshBtn = document.getElementById("btnRefreshAttendance");
+
+        if (refreshBtn) {
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = "Memuat...";
         }
 
-        const tbody = document.getElementById("proctorAttendanceTbody");
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="py-8 text-center text-slate-400 text-sm">
-                    Memuat data kehadiran siswa dari server...
+                    Memuat data kehadiran siswa ruang ${escapeHTML(duty.ruang || "-")}...
                 </td>
             </tr>
         `;
 
-        // Ambil data check-in terbaru dari koleksi attendances
-        unsubscribeRoomAttendance = db.collection("attendances")
-            .orderBy("timestamp", "desc")
-            .limit(400)
-            .onSnapshot(
-                snapshot => {
-                    const targetRoom = normalizeRoomCode(duty.ruang);
-                    const targetDate = String(duty.date || "").trim();
-                    const seenStudents = new Set();
-                    const list = [];
+        try {
+            const targetRoom = normalizeRoomCode(duty.ruang);
+            const targetDate = String(duty.date || "").trim();
+            let docs = [];
 
-                    snapshot.docs.forEach(doc => {
-                        const d = doc.data();
-                        const docRoom = normalizeRoomCode(d.ruang || d.room || d.nomor_ruang);
+            // Strategi 1: Filter berdasarkan date agar hemat reads
+            if (targetDate) {
+                const snapByDate = await db.collection("attendances")
+                    .where("date", "==", targetDate)
+                    .limit(150)
+                    .get();
+                docs = snapByDate.docs;
+            }
 
-                        // Filter ruangan jika nomor ruang dipilih
-                        if (targetRoom && docRoom && docRoom !== targetRoom) return;
-                        if (targetRoom && !docRoom) return;
+            // Strategi 2 (Fallback jika dokumen attendance tidak menyimpan field 'date')
+            if (docs.length === 0) {
+                const snapRecent = await db.collection("attendances")
+                    .orderBy("timestamp", "desc")
+                    .limit(120)
+                    .get();
+                docs = snapRecent.docs;
+            }
 
-                        // Filter tanggal hari ini / tanggal jadwal jika field date tersedia
-                        let docDateStr = "";
-                        if (d.date) {
-                            docDateStr = String(d.date).trim();
-                        } else if (d.timestamp?.toDate) {
-                            const dt = d.timestamp.toDate();
-                            docDateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-                        }
-                        if (targetDate && docDateStr && docDateStr !== targetDate) return;
+            const seenStudents = new Set();
+            const list = [];
 
-                        const studentKey = `${(d.nama || d.name || "").toLowerCase()}_${(d.kelas || d.class || "").toLowerCase()}`;
-                        if (seenStudents.has(studentKey)) return;
-                        seenStudents.add(studentKey);
+            docs.forEach(doc => {
+                const d = doc.data();
+                const docRoom = normalizeRoomCode(d.ruang || d.room || d.nomor_ruang);
 
-                        let timeFormatted = "-";
-                        if (d.timestamp?.toDate) {
-                            timeFormatted = d.timestamp.toDate().toLocaleTimeString("id-ID", {
-                                hour: "2-digit", minute: "2-digit"
-                            });
-                        } else if (d.jam || d.time) {
-                            timeFormatted = d.jam || d.time;
-                        }
+                if (targetRoom && docRoom && docRoom !== targetRoom) return;
+                if (targetRoom && !docRoom) return;
 
-                        list.push({
-                            nama: d.nama || d.name || "Tanpa Nama",
-                            nisn: d.nisn || d.username || "",
-                            kelas: d.kelas || d.class || "-",
-                            jam: timeFormatted,
-                            isOfficialApp: d.isOfficialApp === true || String(d.platform || "").toLowerCase().includes("android")
-                        });
-                    });
-
-                    list.sort((a, b) => a.nama.localeCompare(b.nama));
-                    roomPresentStudents = list;
-
-                    renderProctorAttendanceTable();
-                    updateProctorStats();
-                },
-                err => {
-                    console.error("Error listening attendances:", err);
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="5" class="py-6 text-center text-rose-500 text-xs font-bold">
-                                Gagal memuat data kehadiran otomatis. Anda tetap dapat mengisi jumlah peserta secara manual di Tab Berita Acara.
-                            </td>
-                        </tr>
-                    `;
+                let docDateStr = "";
+                if (d.date) {
+                    docDateStr = String(d.date).trim();
+                } else if (d.timestamp?.toDate) {
+                    const dt = d.timestamp.toDate();
+                    docDateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
                 }
-            );
+                if (targetDate && docDateStr && docDateStr !== targetDate) return;
+
+                const studentKey = `${(d.nama || d.name || "").toLowerCase()}_${(d.kelas || d.class || "").toLowerCase()}`;
+                if (seenStudents.has(studentKey)) return;
+                seenStudents.add(studentKey);
+
+                let timeFormatted = "-";
+                if (d.timestamp?.toDate) {
+                    timeFormatted = d.timestamp.toDate().toLocaleTimeString("id-ID", {
+                        hour: "2-digit", minute: "2-digit"
+                    });
+                } else if (d.jam || d.time) {
+                    timeFormatted = d.jam || d.time;
+                }
+
+                list.push({
+                    nama: d.nama || d.name || "Tanpa Nama",
+                    nisn: d.nisn || d.username || "",
+                    kelas: d.kelas || d.class || "-",
+                    jam: timeFormatted,
+                    isOfficialApp: d.isOfficialApp === true || String(d.platform || "").toLowerCase().includes("android")
+                });
+            });
+
+            list.sort((a, b) => a.nama.localeCompare(b.nama));
+            roomPresentStudents = list;
+            lastAttendanceFetchTs = Date.now();
+
+            if (statusLabel) {
+                const timeNow = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+                statusLabel.textContent = `Terakhir diperbarui pukul ${timeNow} WIB (Mode Hemat Kuota)`;
+            }
+
+            renderProctorAttendanceTable();
+            updateProctorStats();
+        } catch (err) {
+            console.error("Error fetching attendances:", err);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="py-6 text-center text-rose-500 text-xs font-bold">
+                        Gagal memuat data kehadiran otomatis. Anda tetap dapat mengisi jumlah peserta secara manual di Tab Berita Acara.
+                    </td>
+                </tr>
+            `;
+        } finally {
+            if (refreshBtn) {
+                refreshBtn.disabled = false;
+                refreshBtn.textContent = "🔄 Segarkan Absensi";
+            }
+        }
     }
 
     function renderProctorAttendanceTable() {
@@ -2686,59 +2751,49 @@
 
 
     // =========================================================
-    // LOAD EXAMS
+    // LOAD EXAMS (ONE-TIME READ + MANUAL REFRESH)
     // =========================================================
 
-    function loadTeacherExams(uid) {
+    async function refreshTeacherDataManual() {
+        if (!currentUser) return;
+        await loadTeacherExams(currentUser.uid, true);
+        showToast("Daftar ujian & token diperbarui.", "success");
+    }
 
-        loadingState.classList.remove("hidden");
-        examGrid.classList.add("hidden");
-        emptyState.classList.add("hidden");
+    async function loadTeacherExams(uid, showSpinner = true) {
 
-        if (unsubscribeExams) {
-            unsubscribeExams();
+        if (showSpinner) {
+            loadingState.classList.remove("hidden");
+            examGrid.classList.add("hidden");
+            emptyState.classList.add("hidden");
         }
 
-        unsubscribeExams = db
-            .collection("exams")
-            .where("createdByUid", "==", uid)
-            .onSnapshot(
-                snapshot => {
+        try {
+            const snapshot = await db
+                .collection("exams")
+                .where("createdByUid", "==", uid)
+                .get();
 
-                    allExams = snapshot.docs.map(doc => ({
-                        id: doc.id,
-                        ...doc.data()
-                    }));
+            allExams = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
 
-                    allExams.sort((a, b) => {
+            allExams.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis?.() || 0;
+                const bTime = b.createdAt?.toMillis?.() || 0;
+                return bTime - aTime;
+            });
 
-                        const aTime = a.createdAt?.toMillis?.() || 0;
-                        const bTime = b.createdAt?.toMillis?.() || 0;
+            loadingState.classList.add("hidden");
+            updateStats();
+            renderExams();
 
-                        return bTime - aTime;
-
-                    });
-
-                    loadingState.classList.add("hidden");
-
-                    updateStats();
-                    renderExams();
-
-                },
-
-                error => {
-
-                    console.error(error);
-
-                    loadingState.classList.add("hidden");
-
-                    showToast(
-                        "Gagal mengambil data ujian.",
-                        "error"
-                    );
-
-                }
-            );
+        } catch (error) {
+            console.error(error);
+            loadingState.classList.add("hidden");
+            showToast("Gagal mengambil data ujian.", "error");
+        }
 
     }
 
@@ -3218,7 +3273,7 @@
 
 
     // =========================================================
-    // ADD / EDIT EXAM SUBMIT
+    // ADD / EDIT EXAM SUBMIT (UPDATE STATE LOKAL TANPA EXTRA READ)
     // =========================================================
 
     document.getElementById("examForm").addEventListener("submit", async e => {
@@ -3293,68 +3348,60 @@
 
             if (isEditMode) {
 
-                await db.collection("exams").doc(editingExamId).update({
-
+                const updatedFields = {
                     mapel: mapel,
-
                     kelas: kelas,
-
                     examUrl: examUrl,
-
                     form_url: examUrl,
-
                     link_form: examUrl,
-
                     spreadsheetUrl: spreadsheetUrl,
+                    ...schedulePayload
+                };
 
-                    ...schedulePayload,
-
+                await db.collection("exams").doc(editingExamId).update({
+                    ...updatedFields,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-
                 });
 
-                closeAddModal();
+                const idx = allExams.findIndex(item => item.id === editingExamId);
+                if (idx !== -1) {
+                    allExams[idx] = { ...allExams[idx], ...updatedFields };
+                }
 
-                showToast(
-                    "Perubahan ujian berhasil disimpan.",
-                    "success"
-                );
+                closeAddModal();
+                updateStats();
+                renderExams();
+
+                showToast("Perubahan ujian berhasil disimpan.", "success");
 
             } else {
 
                 const hadSchedule = Boolean(selectedScheduleSlot);
-
-                await db.collection("exams").add({
-
+                const newDocData = {
                     createdByUid: currentUser.uid,
-
                     createdByEmail: currentUser.email,
-
                     mapel: mapel,
-
                     kelas: kelas,
-
                     examUrl: examUrl,
-
                     form_url: examUrl,
-
                     link_form: examUrl,
-
                     spreadsheetUrl: spreadsheetUrl,
-
                     token: "",
-
                     isActive: true,
-
                     is_active: true,
+                    ...schedulePayload
+                };
 
-                    ...schedulePayload,
-
+                const docRef = await db.collection("exams").add({
+                    ...newDocData,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
-
                 });
 
+                allExams.unshift({ id: docRef.id, ...newDocData });
+
                 closeAddModal();
+                updateStats();
+                renderExams();
 
                 showToast(
                     hadSchedule
@@ -3402,6 +3449,13 @@
                     is_active: newStatus
                 });
 
+            const idx = allExams.findIndex(item => item.id === id);
+            if (idx !== -1) {
+                allExams[idx].isActive = newStatus;
+                allExams[idx].is_active = newStatus;
+            }
+            updateStats();
+            renderExams();
 
             showToast(
                 newStatus
@@ -3479,6 +3533,9 @@
                     .doc(deleteTargetId)
                     .delete();
 
+                allExams = allExams.filter(item => item.id !== deleteTargetId);
+                updateStats();
+                renderExams();
 
                 closeDeleteModal();
 
