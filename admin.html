@@ -56,7 +56,7 @@
 
         .field {
             width: 100%;
-            padding: 12px 14px;
+            padding: 11px 14px;
             border: 1.5px solid #e2e8f0;
             border-radius: 13px;
             background: #ffffff;
@@ -79,7 +79,7 @@
         .primary-btn {
             background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
             color: white;
-            padding: 12px 18px;
+            padding: 11px 18px;
             border-radius: 13px;
             font-weight: 700;
             font-size: 13px;
@@ -475,7 +475,7 @@
 
         .table-wrap {
             overflow: auto;
-            max-height: 460px;
+            max-height: 480px;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
         }
@@ -697,9 +697,9 @@
                 <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                 <span>Overview</span>
             </a>
-            <a href="#tokenPanel" class="nav-item">
+            <a href="#examTokenPanel" class="nav-item">
                 <i data-lucide="key-round" class="w-4 h-4"></i>
-                <span>Ujian & Token</span>
+                <span>Ujian & Token Guru</span>
             </a>
             <a href="#schedulePanel" class="nav-item">
                 <i data-lucide="calendar-clock" class="w-4 h-4"></i>
@@ -708,10 +708,6 @@
             <a href="#targetGuruPanel" class="nav-item">
                 <i data-lucide="users-round" class="w-4 h-4"></i>
                 <span>Master Daftar Guru</span>
-            </a>
-            <a href="#teacherPanel" class="nav-item">
-                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                <span>Aktivitas Guru</span>
             </a>
             <a href="#beritaAcaraPanel" class="nav-item">
                 <i data-lucide="file-check-2" class="w-4 h-4"></i>
@@ -765,10 +761,9 @@
         <!-- MOBILE QUICK NAV -->
         <div class="lg:hidden sticky top-[69px] z-10 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-2.5 flex gap-2 overflow-x-auto">
             <a href="#overview" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold whitespace-nowrap">Overview</a>
-            <a href="#tokenPanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Token</a>
+            <a href="#examTokenPanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Ujian & Token</a>
             <a href="#schedulePanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Jadwal</a>
             <a href="#targetGuruPanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Master Guru</a>
-            <a href="#teacherPanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Aktivitas Guru</a>
             <a href="#beritaAcaraPanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Berita Acara</a>
             <a href="#attendancePanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Presensi Live</a>
             <a href="#attendanceRecapPanel" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">Rekap Absensi</a>
@@ -832,86 +827,8 @@
             <!-- MAIN GRID -->
             <section class="grid xl:grid-cols-3 gap-6">
 
-                <!-- LEFT COLUMN: TOKEN + SINKRONISASI JADWAL + MASTER DAFTAR GURU -->
+                <!-- LEFT COLUMN: SINKRONISASI JADWAL + MASTER DAFTAR GURU -->
                 <div class="xl:col-span-1 space-y-6">
-
-                    <!-- TOKEN PANEL -->
-                    <div id="tokenPanel" class="panel">
-                        <div class="panel-head">
-                            <div>
-                                <h2>Kelola Token</h2>
-                                <p>Atur token akses ujian guru.</p>
-                            </div>
-                            <span class="section-badge">TOKEN</span>
-                        </div>
-
-                        <div id="adminAlert" class="hidden"></div>
-
-                        <div class="space-y-4">
-                            <div>
-                                <label class="field-label">Token Ujian</label>
-                                <input type="text"
-                                       id="admToken"
-                                       placeholder="Contoh: MTK01"
-                                       class="field font-mono uppercase tracking-widest">
-                            </div>
-
-                            <div>
-                                <label class="field-label">Nama Ujian / Mapel</label>
-                                <input type="text"
-                                       id="admMapel"
-                                       placeholder="Contoh: Matematika X TEI"
-                                       class="field">
-                            </div>
-
-                            <div>
-                                <label class="field-label">URL Google Form</label>
-                                <input type="url"
-                                       id="admUrl"
-                                       placeholder="https://docs.google.com/forms/..."
-                                       class="field">
-                            </div>
-
-                            <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
-                                <div>
-                                    <p class="text-sm font-bold text-slate-700">Status Token</p>
-                                    <p class="text-[11px] text-slate-400">Izinkan siswa mengakses ujian</p>
-                                </div>
-
-                                <label class="switch">
-                                    <input type="checkbox" id="admIsActive" checked>
-                                    <span></span>
-                                </label>
-                            </div>
-
-                            <button id="btnSaveExam" type="button" class="primary-btn w-full">
-                                Simpan / Update Token
-                            </button>
-                        </div>
-
-                        <!-- TOKEN LIST -->
-                        <div class="mt-6 pt-5 border-t border-slate-200">
-                            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                                    Token Tersimpan
-                                </h3>
-
-                                <div class="flex items-center gap-1.5">
-                                    <button onclick="handleCopyActiveTokensWA()" type="button" class="emerald-soft" title="Salin format pesan WhatsApp untuk semua token ujian yang sedang aktif">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                        Salin WA
-                                    </button>
-
-                                    <button onclick="handleBulkResetTokens()" type="button" class="danger-soft">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                        Reset Semua
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div id="tokenList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
-                        </div>
-                    </div>
 
                     <!-- SINKRONISASI JADWAL EXCEL (.XLSX / .XLS) -->
                     <div id="schedulePanel" class="panel">
@@ -1054,20 +971,98 @@
                 <!-- RIGHT SIDE -->
                 <div class="xl:col-span-2 space-y-6">
 
-                    <!-- AKTIVITAS GURU -->
-                    <section id="teacherPanel" class="panel">
+                    <!-- GABUNGAN: KELOLA TOKEN & AKTIVITAS UJIAN GURU -->
+                    <section id="examTokenPanel" class="panel">
                         <div class="panel-head">
                             <div>
-                                <h2>Aktivitas Ujian Guru</h2>
-                                <p>Diurutkan berdasarkan waktu pengumpulan soal & sinkron jadwal.</p>
+                                <h2>Ujian & Kelola Token Guru</h2>
+                                <p>Pasang/edit token, aktifkan ujian, salin broadcast WA, dan pantau setoran soal guru.</p>
                             </div>
-                            <span id="teacherExamCount" class="count-badge">0 Ujian</span>
+
+                            <div class="flex items-center gap-2 flex-wrap justify-end">
+                                <span id="teacherExamCount" class="count-badge">0 Ujian</span>
+
+                                <button onclick="handleCopyActiveTokensWA()" type="button" class="emerald-soft" title="Salin format pesan WhatsApp untuk semua token ujian yang sedang aktif">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    Salin WA
+                                </button>
+
+                                <button onclick="handleBulkResetTokens()" type="button" class="danger-soft" title="Kosongkan semua token dan nonaktifkan ujian">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    Reset Semua
+                                </button>
+                            </div>
                         </div>
 
+                        <div id="adminAlert" class="hidden"></div>
+
+                        <!-- FORM INPUT / EDIT TOKEN -->
+                        <div class="mb-5 p-4 rounded-2xl bg-slate-50/90 border border-slate-200/90">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                    <span id="tokenFormModeLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                                        Tambah / Pasang Token Baru
+                                    </span>
+                                </div>
+
+                                <button type="button"
+                                        id="btnCancelEditToken"
+                                        onclick="cancelEditToken()"
+                                        class="hidden text-[11px] font-bold text-slate-500 hover:text-red-600">
+                                    Batal Edit ✕
+                                </button>
+                            </div>
+
+                            <div class="grid sm:grid-cols-12 gap-3 items-end">
+                                <div class="sm:col-span-3">
+                                    <label class="field-label">Token Ujian</label>
+                                    <input type="text"
+                                           id="admToken"
+                                           placeholder="MTK01"
+                                           class="field font-mono uppercase tracking-widest">
+                                </div>
+
+                                <div class="sm:col-span-4">
+                                    <label class="field-label">Nama Ujian / Mapel</label>
+                                    <input type="text"
+                                           id="admMapel"
+                                           placeholder="Matematika X TEI"
+                                           class="field">
+                                </div>
+
+                                <div class="sm:col-span-5">
+                                    <label class="field-label">URL Google Form</label>
+                                    <input type="url"
+                                           id="admUrl"
+                                           placeholder="https://docs.google.com/forms/..."
+                                           class="field">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-200/80">
+                                <div class="flex items-center gap-3">
+                                    <label class="switch">
+                                        <input type="checkbox" id="admIsActive" checked>
+                                        <span></span>
+                                    </label>
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-700">Langsung Aktifkan Ujian</p>
+                                        <p class="text-[10.5px] text-slate-400">Izinkan siswa mengakses ujian saat disimpan</p>
+                                    </div>
+                                </div>
+
+                                <button id="btnSaveExam" type="button" class="primary-btn">
+                                    Simpan / Update Token
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- FILTER & SEARCH AKTIVITAS UJIAN -->
                         <div class="toolbar">
                             <div class="search-wrap">
                                 <i data-lucide="search" class="w-4 h-4"></i>
-                                <input id="examSearch" placeholder="Cari guru, mapel, kelas, token, hari...">
+                                <input id="examSearch" placeholder="Cari guru, mapel, kelas, token, jadwal...">
                             </div>
 
                             <select id="examSort" class="filter-select" title="Urutkan waktu pengumpulan">
@@ -1081,12 +1076,14 @@
                                 <option value="today">Jadwal Hari Ini</option>
                                 <option value="active">Aktif</option>
                                 <option value="inactive">Mati</option>
+                                <option value="no_token">Belum Set Token</option>
                                 <option value="unscheduled">Belum Terjadwal</option>
                             </select>
                         </div>
 
+                        <!-- TABEL TERPADU UJIAN GURU & TOKEN -->
                         <div class="table-wrap">
-                            <table class="modern-table min-w-[760px]">
+                            <table class="modern-table min-w-[820px]">
                                 <thead>
                                     <tr>
                                         <th>Waktu Kumpul</th>
@@ -1095,11 +1092,12 @@
                                         <th>Token</th>
                                         <th>Link</th>
                                         <th>Status</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="teacherActivityBody">
                                     <tr>
-                                        <td colspan="6" class="empty-state">
+                                        <td colspan="7" class="empty-state">
                                             Belum ada aktivitas ujian dari guru...
                                         </td>
                                     </tr>
@@ -1873,6 +1871,8 @@ window.handleImportScheduleExcel = function() {
             const matched = await syncExamsWithSchedule(parsed.slots, versionTag);
             input.value = "";
             showToast(`Berhasil import ${parsed.slots.length} sesi jadwal & cocokkan ${matched} ujian guru!`, "success");
+            listenScheduleSettings();
+            listenExams();
         } catch (error) {
             console.error(error);
             showToast("Gagal import jadwal: " + error.message, "error");
@@ -1895,6 +1895,7 @@ window.handleResyncExistingExams = async function() {
         showToast("Menyinkronkan ulang jadwal ke ujian guru...", "info");
         const matched = await syncExamsWithSchedule(currentScheduleData.slots, Date.now());
         showToast(`Sinkronisasi selesai (${matched} ujian cocok dengan jadwal).`, "success");
+        listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal sinkronisasi ulang: " + error.message, "error");
@@ -1938,6 +1939,8 @@ window.handleClearSchedule = async function() {
         }
 
         showToast("Data jadwal ujian berhasil dihapus.", "info");
+        listenScheduleSettings();
+        listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal menghapus jadwal: " + error.message, "error");
@@ -1959,6 +1962,8 @@ window.handleToggleAutoSchedule = async function(enabled) {
             },
             { merge: true }
         );
+
+        if (currentScheduleData) currentScheduleData.auto_schedule = enabled;
 
         if (enabled) {
             runAutoScheduleCheck();
@@ -2019,6 +2024,7 @@ async function runAutoScheduleCheck() {
         try {
             await batch.commit();
             showToast(`Auto-Jadwal: ${changes} ujian disesuaikan dengan jam saat ini.`, "info");
+            listenExams();
         } catch (err) {
             console.error("Auto-schedule commit error:", err);
         }
@@ -2080,6 +2086,7 @@ function listenScheduleSettings() {
         console.error("Error loading schedule settings:", error);
     });
 }
+
 window.openScheduleModal = function() {
     const modal = document.getElementById("scheduleModal");
     const titleEl = document.getElementById("scheduleModalTitle");
@@ -2243,7 +2250,6 @@ function buildMergedBeritaAcaraRows() {
         });
     });
 
-    // Tambahkan laporan manual/pengawas pengganti yang tidak cocok slot jadwal
     latestBeritaAcaraRecords.forEach(ba => {
         if (usedSavedIds.has(ba.id)) return;
         rows.push({
@@ -2517,7 +2523,6 @@ window.printRoomAttendanceSheetAdmin = function(index) {
     const targetClassNorm = String(row.kelas || "").toLowerCase().replace(/\s+/g, "");
     const examTitle = currentScheduleData?.title || "PENILAIAN AKHIR SEMESTER (PAS) BERBASIS CBT";
 
-    // Kumpulkan siswa dari Master Siswa (jika ada) untuk ruangan/kelas ini
     const masterRoomStudents = currentMasterStudentList.filter(st => {
         const sRoom = normalizeRoomNumOnly(st.ruang);
         const sClass = String(st.kelas || "").toLowerCase().replace(/\s+/g, "");
@@ -2526,7 +2531,6 @@ window.printRoomAttendanceSheetAdmin = function(index) {
         return false;
     });
 
-    // Kumpulkan siswa yang hadir (dari laporan berita acara + presensi real-time)
     const presentMap = new Map();
     row.hadirList.forEach(h => {
         presentMap.set(String(h.nama || "").trim().toLowerCase(), h.jam || "Hadir");
@@ -2543,13 +2547,11 @@ window.printRoomAttendanceSheetAdmin = function(index) {
         }
     });
 
-    // Kumpulkan siswa tidak hadir dari Berita Acara
     const absentMap = new Map();
     row.tidakHadirList.forEach(ab => {
         absentMap.set(String(ab.nama || "").trim().toLowerCase(), ab.status || "Tidak Hadir");
     });
 
-    // Gabungkan daftar peserta ruang
     const combinedMap = new Map();
     masterRoomStudents.forEach(st => {
         const key = String(st.nama || "").trim().toLowerCase();
@@ -2779,7 +2781,6 @@ window.handleImportMasterStudents = function() {
                 { merge: true }
             );
 
-            // Sekaligus sinkronkan ke settings/pas agar dropdown siswa di guru.html langsung terbaca
             await db.collection("settings").doc("pas").set(
                 {
                     daftar_siswa: parsedStudents
@@ -2789,6 +2790,7 @@ window.handleImportMasterStudents = function() {
 
             input.value = "";
             showToast(`Berhasil menyimpan ${parsedStudents.length} data siswa & sinkron ke Portal Guru!`, "success");
+            listenStudentSettings();
         } catch (error) {
             console.error(error);
             showToast("Gagal import master siswa: " + error.message, "error");
@@ -2818,6 +2820,7 @@ window.handleClearMasterStudents = async function() {
             { merge: true }
         );
         showToast("Master Data Siswa dihapus.", "info");
+        listenStudentSettings();
     } catch (error) {
         showToast("Gagal menghapus master siswa: " + error.message, "error");
     }
@@ -3461,6 +3464,7 @@ window.handleImportMasterGuruCSV = function() {
             );
             input.value = "";
             showToast(`Berhasil import ${parsedList.length} guru & sinkron ke portal Kepsek!`, "success");
+            listenPasSettings();
         } catch (error) {
             console.error(error);
             showToast("Gagal menyimpan CSV guru: " + error.message, "error");
@@ -3488,6 +3492,7 @@ window.handleClearMasterGuru = async function() {
             { merge: true }
         );
         showToast("Master Daftar Guru dikosongkan.", "info");
+        listenPasSettings();
     } catch (error) {
         showToast("Gagal menghapus daftar guru: " + error.message, "error");
     }
@@ -3587,8 +3592,28 @@ auth.onAuthStateChanged(async user => {
 });
 
 /* =========================================================
-   TOKEN MANAGEMENT
+   TOKEN & UJIAN GURU MANAGEMENT (TERPADU)
 ========================================================= */
+function resetTokenFormUI() {
+    selectedDocId = null;
+    document.getElementById("admToken").value = "";
+    document.getElementById("admMapel").value = "";
+    document.getElementById("admUrl").value = "";
+    document.getElementById("admIsActive").checked = true;
+
+    const label = document.getElementById("tokenFormModeLabel");
+    const cancelBtn = document.getElementById("btnCancelEditToken");
+    const saveBtn = document.getElementById("btnSaveExam");
+    if (label) label.textContent = "Tambah / Pasang Token Baru";
+    if (cancelBtn) cancelBtn.classList.add("hidden");
+    if (saveBtn) saveBtn.textContent = "Simpan / Update Token";
+}
+
+window.cancelEditToken = function() {
+    resetTokenFormUI();
+    showToast("Mode edit dibatalkan.", "info");
+};
+
 async function handleSaveToken() {
     const token = document.getElementById("admToken").value.trim().toUpperCase();
     const mapel = document.getElementById("admMapel").value.trim();
@@ -3632,18 +3657,14 @@ async function handleSaveToken() {
             showToast(`Token ${token} berhasil disimpan.`, "success");
         }
 
-        selectedDocId = null;
-        document.getElementById("admToken").value = "";
-        document.getElementById("admMapel").value = "";
-        document.getElementById("admUrl").value = "";
-        document.getElementById("admIsActive").checked = true;
+        resetTokenFormUI();
         listenExams();
     } catch (error) {
         console.error(error);
         showToast("Gagal menyimpan: " + error.message, "error");
+        button.textContent = selectedDocId ? "Update Token Ujian" : "Simpan / Update Token";
     } finally {
         button.disabled = false;
-        button.textContent = "Simpan / Update Token";
     }
 }
 
@@ -3661,15 +3682,18 @@ window.handleToggleToken = async function(docId, newStatus) {
     }
 };
 
-window.handleDeleteToken = async function(docId, tokenName) {
-    if (!confirm(`Hapus token "${tokenName}"?`)) return;
+window.handleDeleteToken = async function(docId, labelName) {
+    if (!confirm(`Hapus data ujian / token "${labelName}"?`)) return;
     try {
         await db.collection("exams").doc(docId).delete();
-        showToast("Token berhasil dihapus.", "success");
+        if (selectedDocId === docId) {
+            resetTokenFormUI();
+        }
+        showToast("Data ujian / token berhasil dihapus.", "success");
         listenExams();
     } catch (error) {
         console.error(error);
-        showToast("Gagal menghapus token: " + error.message, "error");
+        showToast("Gagal menghapus: " + error.message, "error");
     }
 };
 
@@ -3795,13 +3819,26 @@ window.hapusPresensi = async function(docId, nama) {
     }
 };
 
-window.quickFillToken = function(docId, mapel, url, existingToken) {
-    selectedDocId = docId;
-    document.getElementById("admToken").value = existingToken || "";
-    document.getElementById("admMapel").value = mapel || "";
-    document.getElementById("admUrl").value = url || "";
-    document.getElementById("admToken").focus();
-    showToast("Mode edit token aktif.", "info");
+window.quickFillTokenByIndex = function(idx) {
+    const item = window._renderedExamRecords?.[idx];
+    if (!item) return;
+
+    selectedDocId = item.docId;
+    document.getElementById("admToken").value = item.token || "";
+    document.getElementById("admMapel").value = item.displayName || "";
+    document.getElementById("admUrl").value = item.examUrl || "";
+    document.getElementById("admIsActive").checked = Boolean(item.isActive);
+
+    const label = document.getElementById("tokenFormModeLabel");
+    const cancelBtn = document.getElementById("btnCancelEditToken");
+    const saveBtn = document.getElementById("btnSaveExam");
+    if (label) label.textContent = `Edit Token: ${item.displayName}`;
+    if (cancelBtn) cancelBtn.classList.remove("hidden");
+    if (saveBtn) saveBtn.textContent = "Update Token Ujian";
+
+    document.getElementById("examTokenPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("admToken").focus(), 200);
+    showToast(`Mode edit aktif untuk "${item.displayName}".`, "info");
 };
 
 /* =========================================================
@@ -3836,25 +3873,15 @@ function formatExamTimeHTML(ms) {
     `;
 }
 
-function formatExamTimeCompact(ms) {
-    if (!ms) return "";
-    const date = new Date(ms);
-    const tgl = date.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
-    const jam = date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-    return `${tgl}, ${jam}`;
-}
-
 function renderExamsList() {
-    const tokenList = document.getElementById("tokenList");
     const teacherBody = document.getElementById("teacherActivityBody");
     const sortOrder = (document.getElementById("examSort")?.value) || "newest";
 
-    tokenList.innerHTML = "";
     teacherBody.innerHTML = "";
 
     if (!latestExamRecords.length) {
-        tokenList.innerHTML = `<div class="text-xs text-slate-400 italic text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">Belum ada ujian tersimpan.</div>`;
-        teacherBody.innerHTML = `<tr><td colspan="6" class="empty-state">Belum ada aktivitas ujian dari guru.</td></tr>`;
+        window._renderedExamRecords = [];
+        teacherBody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada aktivitas ujian dari guru.</td></tr>`;
         return;
     }
 
@@ -3877,9 +3904,10 @@ function renderExamsList() {
             : b.submittedAtMs - a.submittedAtMs;
     });
 
+    window._renderedExamRecords = sortedRecords;
     let teacherRows = "";
 
-    sortedRecords.forEach(item => {
+    sortedRecords.forEach((item, idx) => {
         const {
             docId,
             isActive,
@@ -3895,40 +3923,17 @@ function renderExamsList() {
             scheduleLabel
         } = item;
 
-        const compactTime = formatExamTimeCompact(submittedAtMs);
-
-        const tokenCard = document.createElement("div");
-        tokenCard.className = "p-3.5 bg-slate-50/90 hover:bg-white border border-slate-200 hover:border-indigo-200 rounded-xl space-y-2.5 transition-all";
-        tokenCard.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                    <div class="font-bold text-slate-700 text-xs truncate">${escapeHTML(displayName)}</div>
-                    <div class="font-mono font-extrabold text-indigo-600 text-sm tracking-wide mt-0.5">${escapeHTML(displayToken)}</div>
-                    ${scheduleLabel ? `<div class="font-mono text-[10px] font-bold text-blue-600 mt-0.5">${escapeHTML(scheduleLabel)}</div>` : (compactTime ? `<div class="font-mono text-[10px] text-slate-400 mt-0.5">Kumpul: ${compactTime}</div>` : "")}
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="handleToggleToken('${docId}', ${!isActive})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold transition ${isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100" : "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100"}">
-                        <span class="w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}"></span>
-                        ${isActive ? "AKTIF" : "MATI"}
-                    </button>
-                    <button type="button" onclick="handleDeleteToken('${docId}', '${escapeHTML(displayToken)}')" title="Hapus Token" class="p-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                    </button>
-                </div>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
-                ${examUrl ? `<a href="${escapeHTML(examUrl)}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline truncate">Buka Form ↗</a>` : `<span class="text-[11px] text-amber-600 font-medium">Form belum diatur</span>`}
-                <button type="button" onclick="quickFillToken('${docId}', '${escapeHTML(displayName)}', '${escapeHTML(examUrl)}', '${escapeHTML(token)}')" class="inline-flex items-center gap-1 text-[10px] font-bold bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-lg px-2.5 py-1 text-slate-600 hover:text-indigo-700 transition">Edit</button>
-            </div>
-        `;
-        tokenList.appendChild(tokenCard);
+        const hasToken = String(token || "").trim() !== "";
 
         const scheduleBadgeHTML = scheduleLabel
             ? `<div class="mt-1.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 font-mono text-[10px] font-bold">📅 ${escapeHTML(scheduleLabel)}</span></div>`
             : `<div class="mt-1"><span class="text-[10px] text-slate-400 italic">Belum terjadwal</span></div>`;
 
         teacherRows += `
-            <tr data-schedule-date="${escapeHTML(scheduleDate || "")}" data-has-schedule="${scheduleDate ? "1" : "0"}">
+            <tr data-schedule-date="${escapeHTML(scheduleDate || "")}"
+                data-has-schedule="${scheduleDate ? "1" : "0"}"
+                data-has-token="${hasToken ? "1" : "0"}"
+                data-is-active="${isActive ? "1" : "0"}">
                 <td>${formatExamTimeHTML(submittedAtMs)}</td>
                 <td><div class="font-bold text-slate-800">${escapeHTML(teacherEmail)}</div></td>
                 <td>
@@ -3936,11 +3941,15 @@ function renderExamsList() {
                     ${kelas ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(kelas)}</div>` : ""}
                     ${scheduleBadgeHTML}
                 </td>
-                <td><span class="font-mono font-extrabold px-2.5 py-1 rounded-lg text-xs ${token ? "bg-indigo-50 text-indigo-700 border border-indigo-100" : "bg-amber-50 text-amber-700 border border-amber-200"}">${escapeHTML(displayToken)}</span></td>
                 <td>
-                    <div class="space-y-1">
-                        ${examUrl ? `<a href="${escapeHTML(examUrl)}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline">Form Soal ↗</a>` : `<span class="block text-[11px] text-slate-400">Form tidak ada</span>`}
-                        ${spreadsheetUrl ? `<a href="${escapeHTML(spreadsheetUrl)}" target="_blank" class="block text-[11px] font-semibold text-emerald-600 hover:underline">Spreadsheet ↗</a>` : `<span class="block text-[11px] text-slate-400">Spreadsheet tidak ada</span>`}
+                    <span class="font-mono font-extrabold px-2.5 py-1 rounded-lg text-xs whitespace-nowrap ${hasToken ? "bg-indigo-50 text-indigo-700 border border-indigo-100" : "bg-amber-50 text-amber-700 border border-amber-200"}">
+                        ${escapeHTML(displayToken)}
+                    </span>
+                </td>
+                <td>
+                    <div class="space-y-1 whitespace-nowrap">
+                        ${examUrl ? `<a href="${escapeHTML(examUrl)}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline">Form Soal ↗</a>` : `<span class="block text-[11px] text-amber-600 font-medium">Form belum diatur</span>`}
+                        ${spreadsheetUrl ? `<a href="${escapeHTML(spreadsheetUrl)}" target="_blank" class="block text-[11px] font-semibold text-emerald-600 hover:underline">Spreadsheet ↗</a>` : `<span class="block text-[11px] text-slate-400">Spreadsheet -</span>`}
                     </div>
                 </td>
                 <td>
@@ -3948,6 +3957,22 @@ function renderExamsList() {
                         <span class="w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}"></span>
                         ${isActive ? "AKTIF" : "MATI"}
                     </button>
+                </td>
+                <td>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button"
+                                onclick="quickFillTokenByIndex(${idx})"
+                                title="Edit / Pasang Token"
+                                class="indigo-soft !px-2.5 !py-1">
+                            Edit
+                        </button>
+                        <button type="button"
+                                onclick="handleDeleteToken('${docId}', '${escapeHTML(hasToken ? displayToken : displayName)}')"
+                                title="Hapus Ujian & Token"
+                                class="p-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `;
@@ -4226,14 +4251,18 @@ function setupFilters() {
         const { isoDate: todayISO } = getNowLocalDateAndMinutes();
 
         document.querySelectorAll("#teacherActivityBody tr").forEach(row => {
+            if (!row.hasAttribute("data-is-active")) return;
+
             const text = row.innerText.toLowerCase();
-            const active = text.includes("aktif");
+            const isActive = row.getAttribute("data-is-active") === "1";
             const rowScheduleDate = row.getAttribute("data-schedule-date") || "";
             const hasSchedule = row.getAttribute("data-has-schedule") === "1";
+            const hasToken = row.getAttribute("data-has-token") === "1";
 
             let visible = !keyword || text.includes(keyword);
-            if (filter === "active") visible = visible && active;
-            else if (filter === "inactive") visible = visible && !active;
+            if (filter === "active") visible = visible && isActive;
+            else if (filter === "inactive") visible = visible && !isActive;
+            else if (filter === "no_token") visible = visible && !hasToken;
             else if (filter === "today") visible = visible && (rowScheduleDate === todayISO);
             else if (filter === "unscheduled") visible = visible && !hasSchedule;
 
