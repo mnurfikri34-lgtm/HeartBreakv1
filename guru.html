@@ -2193,6 +2193,13 @@
             .trim();
     }
 
+    function normalizeClassCode(val) {
+        return String(val || "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .trim();
+    }
+
     async function refreshRoomAttendanceManual() {
         if (!activeProctorDuty) return;
         const now = Date.now();
@@ -2217,7 +2224,7 @@
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="py-8 text-center text-slate-400 text-sm">
-                    Memuat data kehadiran siswa ruang ${escapeHTML(duty.ruang || "-")}...
+                    Memuat data kehadiran siswa ruang ${escapeHTML(duty.ruang || "-")} (${escapeHTML(duty.kelas || "-")})...
                 </td>
             </tr>
         `;
@@ -2225,22 +2232,28 @@
         try {
             const targetRoom = normalizeRoomCode(duty.ruang);
             const targetDate = String(duty.date || "").trim();
+
+            const targetClasses = String(duty.kelas || "")
+                .split(/[,/&]+/)
+                .map(c => normalizeClassCode(c))
+                .filter(Boolean);
+
             let docs = [];
 
             // Strategi 1: Filter berdasarkan date agar hemat reads
             if (targetDate) {
                 const snapByDate = await db.collection("attendances")
                     .where("date", "==", targetDate)
-                    .limit(150)
+                    .limit(300)
                     .get();
                 docs = snapByDate.docs;
             }
 
-            // Strategi 2 (Fallback jika dokumen attendance tidak menyimpan field 'date')
+            // Strategi 2: Fallback jika dokumen attendance belum menyimpan field 'date'
             if (docs.length === 0) {
                 const snapRecent = await db.collection("attendances")
                     .orderBy("timestamp", "desc")
-                    .limit(120)
+                    .limit(250)
                     .get();
                 docs = snapRecent.docs;
             }
@@ -2251,10 +2264,9 @@
             docs.forEach(doc => {
                 const d = doc.data();
                 const docRoom = normalizeRoomCode(d.ruang || d.room || d.nomor_ruang);
+                const docClass = normalizeClassCode(d.kelas || d.class || d.rombel);
 
-                if (targetRoom && docRoom && docRoom !== targetRoom) return;
-                if (targetRoom && !docRoom) return;
-
+                // Filter tanggal terlebih dahulu
                 let docDateStr = "";
                 if (d.date) {
                     docDateStr = String(d.date).trim();
@@ -2264,7 +2276,19 @@
                 }
                 if (targetDate && docDateStr && docDateStr !== targetDate) return;
 
-                const studentKey = `${(d.nama || d.name || "").toLowerCase()}_${(d.kelas || d.class || "").toLowerCase()}`;
+                // Logika pencocokan: Prioritas Ruang jika diisi siswa, Fallback otomatis ke Kelas
+                if (targetRoom && docRoom) {
+                    if (docRoom !== targetRoom) return;
+                } else if (targetClasses.length > 0 && docClass) {
+                    const classMatched = targetClasses.some(tc =>
+                        docClass === tc || docClass.includes(tc) || tc.includes(docClass)
+                    );
+                    if (!classMatched) return;
+                } else if (targetRoom && !docRoom && targetClasses.length === 0) {
+                    return;
+                }
+
+                const studentKey = `${(d.nama || d.name || "").toLowerCase()}_${docClass}`;
                 if (seenStudents.has(studentKey)) return;
                 seenStudents.add(studentKey);
 
@@ -2280,7 +2304,7 @@
                 list.push({
                     nama: d.nama || d.name || "Tanpa Nama",
                     nisn: d.nisn || d.username || "",
-                    kelas: d.kelas || d.class || "-",
+                    kelas: d.kelas || d.class || d.rombel || "-",
                     jam: timeFormatted,
                     isOfficialApp: d.isOfficialApp === true || String(d.platform || "").toLowerCase().includes("android")
                 });
@@ -2292,7 +2316,7 @@
 
             if (statusLabel) {
                 const timeNow = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-                statusLabel.textContent = `Terakhir diperbarui pukul ${timeNow} WIB (Mode Hemat Kuota)`;
+                statusLabel.textContent = `Terakhir diperbarui pukul ${timeNow} WIB • ${list.length} siswa hadir`;
             }
 
             renderProctorAttendanceTable();
