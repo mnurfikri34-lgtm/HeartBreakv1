@@ -93,15 +93,15 @@
         const SCHOOL_LNG = 105.2464834656567; 
         const MAX_RADIUS_METERS = 9000; 
 
-        // CONFIGURASI FIREBASE
+        // CONFIGURASI FIREBASE (H2VS - KUOTA FRESH UNTUK SESI 2)
         const firebaseConfig = {
-  apiKey: "AIzaSyBBqjwYIsddBQUUhRyY2VAiqIF7ZiYWSvw",
-  authDomain: "heartbreaker-6d3ff.firebaseapp.com",
-  projectId: "heartbreaker-6d3ff",
-  storageBucket: "heartbreaker-6d3ff.firebasestorage.app",
-  messagingSenderId: "982228317876",
-  appId: "1:982228317876:web:490a67baf6e148968009e1",
-  measurementId: "G-20MGC32C18"
+  apiKey: "AIzaSyDZZH9BxDzeOkCJz5fMyIZX43axkkUBkEY",
+  authDomain: "h2vs-1cf2e.firebaseapp.com",
+  projectId: "h2vs-1cf2e",
+  storageBucket: "h2vs-1cf2e.firebasestorage.app",
+  messagingSenderId: "320395046758",
+  appId: "1:320395046758:web:f81acc3bde5ef5a2daa2a7",
+  measurementId: "G-M8655Z9TDV"
 };
 
         if (!firebase.apps.length) {
@@ -161,7 +161,50 @@
             return Math.round(R * c);
         }
 
-        // TAHAP 1: VERIFIKASI NIS SISWA
+        // HELPER: CARI UJIAN SPESIFIK BY TOKEN (MAKSIMAL 1-2 READ, BUKAN SCAN SEMUA KOLEKSI!)
+        async function findExamByToken(token) {
+            const cacheKey = `exam_cache_${token}`;
+            const cached = sessionStorage.getItem(cacheKey);
+            if (cached) {
+                return JSON.parse(cached);
+            }
+
+            // 1. Cek apakah ID dokumennya langsung berupa token
+            const directDoc = await db.collection('exams').doc(token).get();
+            if (directDoc.exists) {
+                const data = directDoc.data();
+                sessionStorage.setItem(cacheKey, JSON.stringify(data));
+                return data;
+            }
+
+            // 2. Query spesifik field 'token'
+            const snapToken = await db.collection('exams')
+                .where('token', '==', token)
+                .limit(1)
+                .get();
+
+            if (!snapToken.empty) {
+                const data = snapToken.docs[0].data();
+                sessionStorage.setItem(cacheKey, JSON.stringify(data));
+                return data;
+            }
+
+            // 3. Fallback jika dokumen memakai field 'exam_token'
+            const snapExamToken = await db.collection('exams')
+                .where('exam_token', '==', token)
+                .limit(1)
+                .get();
+
+            if (!snapExamToken.empty) {
+                const data = snapExamToken.docs[0].data();
+                sessionStorage.setItem(cacheKey, JSON.stringify(data));
+                return data;
+            }
+
+            return null;
+        }
+
+        // TAHAP 1: VERIFIKASI NIS SISWA (DENGAN CACHE)
         async function handleCheckNis() {
             hideAlert();
             const nisInput = document.getElementById('inputNis');
@@ -177,15 +220,20 @@
             btn.innerText = "Mencari Data...";
 
             try {
-                const doc = await db.collection('students').doc(nis).get();
-                if (!doc.exists) {
-                    showAlert(`NIS ${nis} tidak ditemukan di database!`, true);
-                    btn.disabled = false;
-                    btn.innerText = "Cek Data Siswa";
-                    return;
+                const cachedStudent = sessionStorage.getItem(`student_${nis}`);
+                if (cachedStudent) {
+                    activeStudent = JSON.parse(cachedStudent);
+                } else {
+                    const doc = await db.collection('students').doc(nis).get();
+                    if (!doc.exists) {
+                        showAlert(`NIS ${nis} tidak ditemukan di database!`, true);
+                        btn.disabled = false;
+                        btn.innerText = "Cek Data Siswa";
+                        return;
+                    }
+                    activeStudent = doc.data();
+                    sessionStorage.setItem(`student_${nis}`, JSON.stringify(activeStudent));
                 }
-
-                activeStudent = doc.data();
 
                 document.getElementById('displayNama').innerText = activeStudent.nama || '-';
                 document.getElementById('displayNis').innerText = activeStudent.nis || '-';
@@ -233,33 +281,8 @@
             btn.innerText = "Memverifikasi Token...";
 
             try {
-                // SCAN SEMUA UJIAN DI DATABASE
-                const examsSnapshot = await db.collection('exams').get();
-                
-                let examData = null;
-                const foundTokensInDb = [];
-
-                examsSnapshot.forEach(doc => {
-                    const data = doc.data();
-                    
-                    // Kumpulkan semua variasi field yang mungkin menyimpan kode token
-                    const possibleTokens = [
-                        doc.id,
-                        data.token,
-                        data.exam_token,
-                        data.token_ujian,
-                        data.tokenUjian,
-                        data.kode_token
-                    ].filter(Boolean).map(t => t.toString().trim().toUpperCase());
-
-                    foundTokensInDb.push(...possibleTokens);
-
-                    if (possibleTokens.includes(inputUserToken)) {
-                        examData = data;
-                    }
-                });
-
-                console.log("--> Daftar Token yang Ada di Database Firestore:", foundTokensInDb);
+                // HEMAT KUOTA: Cari 1 token spesifik saja, tidak download seluruh tabel exams!
+                const examData = await findExamByToken(inputUserToken);
 
                 if (!examData) {
                     showAlert(`Token "${inputUserToken}" tidak ditemukan / salah!`, true);
@@ -293,12 +316,20 @@
                 }
 
                 // PROTEKSI SINGLE SESSION
-                const existingLog = await db.collection('attendances')
-                    .where('nis', '==', activeStudent.nis)
-                    .where('exam_token', '==', inputUserToken)
-                    .get();
+                const attendanceDocId = `${activeStudent.nis}_${inputUserToken}`;
+                const directAttendance = await db.collection('attendances').doc(attendanceDocId).get();
 
-                if (!existingLog.empty) {
+                let alreadyAttended = directAttendance.exists;
+                if (!alreadyAttended) {
+                    const existingLog = await db.collection('attendances')
+                        .where('nis', '==', activeStudent.nis)
+                        .where('exam_token', '==', inputUserToken)
+                        .limit(1)
+                        .get();
+                    alreadyAttended = !existingLog.empty;
+                }
+
+                if (alreadyAttended) {
                     showAlert(`Anda sudah terdaftar presensi untuk token ${inputUserToken}! Login dibatasi 1 kali per sesi.`, true);
                     btn.disabled = false;
                     btn.innerText = "Verifikasi Presensi & Masuk Ujian";
@@ -318,39 +349,46 @@
 
                 navigator.geolocation.getCurrentPosition(
                     async (position) => {
-                        const userLat = position.coords.latitude;
-                        const userLng = position.coords.longitude;
-                        const distance = calculateDistance(userLat, userLng, SCHOOL_LAT, SCHOOL_LNG);
+                        try {
+                            const userLat = position.coords.latitude;
+                            const userLng = position.coords.longitude;
+                            const distance = calculateDistance(userLat, userLng, SCHOOL_LAT, SCHOOL_LNG);
 
-                        if (distance > MAX_RADIUS_METERS) {
-                            showAlert(`Lokasi di luar area ujian! (Jarak: ${distance}m, Maksimal: ${MAX_RADIUS_METERS}m)`, true);
+                            if (distance > MAX_RADIUS_METERS) {
+                                showAlert(`Lokasi di luar area ujian! (Jarak: ${distance}m, Maksimal: ${MAX_RADIUS_METERS}m)`, true);
+                                btn.disabled = false;
+                                btn.innerText = "Verifikasi Presensi & Masuk Ujian";
+                                return;
+                            }
+
+                            // CATAT PRESENSI DENGAN ID UNIK (NIS_TOKEN)
+                            btn.innerText = "Mencatat Presensi...";
+                            await db.collection('attendances').doc(attendanceDocId).set({
+                                nis: activeStudent.nis,
+                                nama: activeStudent.nama,
+                                kelas: activeStudent.kelas,
+                                ruang: activeStudent.ruang,
+                                exam_token: inputUserToken,
+                                distance_meters: distance,
+                                perangkat: getPerangkatInfo(),
+                                checkin_time: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+
+                            showAlert("Presensi Berhasil! Mengarahkan ke Google Form Ujian...", false);
+
+                            tokenInput.value = '';
+                            document.getElementById('inputNis').value = '';
+
+                            // REDIRECT KE LINK GOOGLE FORM
+                            setTimeout(() => {
+                                window.location.href = targetUrl;
+                            }, 1200);
+                        } catch (writeErr) {
+                            console.error("Write Error:", writeErr);
+                            showAlert("Gagal menyimpan presensi: " + writeErr.message, true);
                             btn.disabled = false;
                             btn.innerText = "Verifikasi Presensi & Masuk Ujian";
-                            return;
                         }
-
-                        // CATAT PRESENSI KE FIRESTORE
-                        btn.innerText = "Mencatat Presensi...";
-                        await db.collection('attendances').add({
-                            nis: activeStudent.nis,
-                            nama: activeStudent.nama,
-                            kelas: activeStudent.kelas,
-                            ruang: activeStudent.ruang,
-                            exam_token: inputUserToken,
-                            distance_meters: distance,
-                            perangkat: getPerangkatInfo(),
-                            checkin_time: firebase.firestore.FieldValue.serverTimestamp()
-                        });
-
-                        showAlert("Presensi Berhasil! Mengarahkan ke Google Form Ujian...", false);
-
-                        tokenInput.value = '';
-                        document.getElementById('inputNis').value = '';
-
-                        // REDIRECT KE LINK GOOGLE FORM
-                        setTimeout(() => {
-                            window.location.href = targetUrl;
-                        }, 1200);
                     },
                     (error) => {
                         console.error("GPS Error:", error);
