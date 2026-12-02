@@ -1641,17 +1641,17 @@
 <script>
 
     // =========================================================
-    // FIREBASE CONFIG & CACHE PERSISTENCE (HEMAT READS)
+    // FIREBASE CONFIG (SINKRON DENGAN H2VS UNTUK SESI 2)
     // =========================================================
 
     const firebaseConfig = {
-  apiKey: "AIzaSyBBqjwYIsddBQUUhRyY2VAiqIF7ZiYWSvw",
-  authDomain: "heartbreaker-6d3ff.firebaseapp.com",
-  projectId: "heartbreaker-6d3ff",
-  storageBucket: "heartbreaker-6d3ff.firebasestorage.app",
-  messagingSenderId: "982228317876",
-  appId: "1:982228317876:web:490a67baf6e148968009e1",
-  measurementId: "G-20MGC32C18"
+  apiKey: "AIzaSyDZZH9BxDzeOkCJz5fMyIZX43axkkUBkEY",
+  authDomain: "h2vs-1cf2e.firebaseapp.com",
+  projectId: "h2vs-1cf2e",
+  storageBucket: "h2vs-1cf2e.firebasestorage.app",
+  messagingSenderId: "320395046758",
+  appId: "1:320395046758:web:f81acc3bde5ef5a2daa2a7",
+  measurementId: "G-M8655Z9TDV"
 };
 
     firebase.initializeApp(firebaseConfig);
@@ -2028,7 +2028,7 @@
 
 
     // =========================================================
-    // PENGAWAS RUANG: ABSENSI & BERITA ACARA (HEMAT KUOTA)
+    // PENGAWAS RUANG: ABSENSI & BERITA ACARA (SUDAH DIPERBAIKI)
     // =========================================================
 
     function populateProctorSessionDropdown() {
@@ -2190,6 +2190,7 @@
             .replace(/^ruang\s*/i, "")
             .replace(/^r\.?\s*/i, "")
             .replace(/[^a-z0-9]/g, "")
+            .replace(/^0+/, "")
             .trim();
     }
 
@@ -2203,7 +2204,7 @@
     async function refreshRoomAttendanceManual() {
         if (!activeProctorDuty) return;
         const now = Date.now();
-        if (now - lastAttendanceFetchTs < 15000) {
+        if (now - lastAttendanceFetchTs < 10000) {
             showToast("Data baru saja diperbarui. Tunggu beberapa detik.", "success");
             return;
         }
@@ -2238,24 +2239,17 @@
                 .map(c => normalizeClassCode(c))
                 .filter(Boolean);
 
+            // Ambil data presensi berdasarkan checkin_time (sesuai field yang disimpan indeh.html)
             let docs = [];
-
-            // Strategi 1: Filter berdasarkan date agar hemat reads
-            if (targetDate) {
-                const snapByDate = await db.collection("attendances")
-                    .where("date", "==", targetDate)
-                    .limit(300)
-                    .get();
-                docs = snapByDate.docs;
-            }
-
-            // Strategi 2: Fallback jika dokumen attendance belum menyimpan field 'date'
-            if (docs.length === 0) {
+            try {
                 const snapRecent = await db.collection("attendances")
-                    .orderBy("timestamp", "desc")
-                    .limit(250)
+                    .orderBy("checkin_time", "desc")
+                    .limit(350)
                     .get();
                 docs = snapRecent.docs;
+            } catch (orderErr) {
+                const snapFallback = await db.collection("attendances").limit(350).get();
+                docs = snapFallback.docs;
             }
 
             const seenStudents = new Set();
@@ -2266,17 +2260,25 @@
                 const docRoom = normalizeRoomCode(d.ruang || d.room || d.nomor_ruang);
                 const docClass = normalizeClassCode(d.kelas || d.class || d.rombel);
 
-                // Filter tanggal terlebih dahulu
-                let docDateStr = "";
-                if (d.date) {
-                    docDateStr = String(d.date).trim();
-                } else if (d.timestamp?.toDate) {
-                    const dt = d.timestamp.toDate();
-                    docDateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+                // Baca tanggal dari checkin_time maupun timestamp
+                const rawTime = d.checkin_time || d.timestamp;
+                let docDateStr = d.date ? String(d.date).trim() : "";
+                let parsedDateObj = null;
+
+                if (rawTime?.toDate) {
+                    parsedDateObj = rawTime.toDate();
+                } else if (rawTime) {
+                    const tmp = new Date(rawTime);
+                    if (!isNaN(tmp.getTime())) parsedDateObj = tmp;
                 }
+
+                if (!docDateStr && parsedDateObj) {
+                    docDateStr = `${parsedDateObj.getFullYear()}-${String(parsedDateObj.getMonth() + 1).padStart(2, "0")}-${String(parsedDateObj.getDate()).padStart(2, "0")}`;
+                }
+
                 if (targetDate && docDateStr && docDateStr !== targetDate) return;
 
-                // Logika pencocokan: Prioritas Ruang jika diisi siswa, Fallback otomatis ke Kelas
+                // Cocokkan Ruang (prioritas utama) atau Kelas
                 if (targetRoom && docRoom) {
                     if (docRoom !== targetRoom) return;
                 } else if (targetClasses.length > 0 && docClass) {
@@ -2288,25 +2290,31 @@
                     return;
                 }
 
-                const studentKey = `${(d.nama || d.name || "").toLowerCase()}_${docClass}`;
+                const studentKey = `${(d.nis || d.nama || "").toString().toLowerCase()}_${docClass}`;
                 if (seenStudents.has(studentKey)) return;
                 seenStudents.add(studentKey);
 
                 let timeFormatted = "-";
-                if (d.timestamp?.toDate) {
-                    timeFormatted = d.timestamp.toDate().toLocaleTimeString("id-ID", {
+                if (parsedDateObj) {
+                    timeFormatted = parsedDateObj.toLocaleTimeString("id-ID", {
                         hour: "2-digit", minute: "2-digit"
                     });
                 } else if (d.jam || d.time) {
                     timeFormatted = d.jam || d.time;
                 }
 
+                const perangkat = d.perangkat || {};
+                const isOfficial = d.isOfficialApp === true ||
+                    perangkat.isOfficialApp === true ||
+                    perangkat.is_official_app === true ||
+                    String(d.platform || "").toLowerCase().includes("android");
+
                 list.push({
                     nama: d.nama || d.name || "Tanpa Nama",
-                    nisn: d.nisn || d.username || "",
+                    nisn: d.nis || d.nisn || d.username || "",
                     kelas: d.kelas || d.class || d.rombel || "-",
                     jam: timeFormatted,
-                    isOfficialApp: d.isOfficialApp === true || String(d.platform || "").toLowerCase().includes("android")
+                    isOfficialApp: isOfficial
                 });
             });
 
