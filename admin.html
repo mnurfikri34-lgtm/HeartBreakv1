@@ -777,7 +777,7 @@
             <section id="overview">
                 <div class="mb-5">
                     <p class="text-sm text-slate-500">
-                        Selamat datang kembali. Berikut ringkasan aktivitas sistem secara real-time.
+                        Selamat datang kembali. Ringkasan presensi otomatis difilter berdasarkan <b>token ujian yang sedang aktif</b> (non-akumulatif).
                     </p>
                 </div>
 
@@ -814,7 +814,7 @@
 
                     <div class="stat-card">
                         <div>
-                            <p class="stat-label">Presensi Masuk</p>
+                            <p class="stat-label">Hadir Token Aktif</p>
                             <h3 id="statTotalAttendances" class="stat-value">0 Siswa</h3>
                         </div>
                         <div class="stat-icon amber">
@@ -1163,16 +1163,21 @@
                         </div>
                     </section>
 
-                    <!-- PRESENSI REAL-TIME -->
+                    <!-- PRESENSI REAL-TIME (FILTER TOKEN AKTIF) -->
                     <section id="attendancePanel" class="panel">
                         <div class="panel-head">
                             <div>
-                                <h2>Presensi Real-Time</h2>
-                                <p>Monitoring siswa yang berhasil masuk ke ujian.</p>
+                                <h2>Presensi Siswa per Token</h2>
+                                <p>Menampilkan siswa berdasarkan token aktif agar tidak terakumulasi antar sesi.</p>
                             </div>
 
                             <div class="flex items-center gap-2">
                                 <span id="attendanceCount" class="count-badge">0 Siswa</span>
+
+                                <button onclick="listenAttendances()" type="button" class="indigo-soft" title="Muat Ulang Data Presensi">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    Refresh
+                                </button>
 
                                 <button onclick="handleBulkResetAttendance()" type="button" class="danger-soft">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1186,6 +1191,11 @@
                                 <i data-lucide="search" class="w-4 h-4"></i>
                                 <input id="attendanceSearch" placeholder="Cari NIS, nama, ruang, token...">
                             </div>
+
+                            <select id="attendanceTokenFilter" class="filter-select" title="Filter berdasarkan Token Ujian">
+                                <option value="active_tokens">Semua Token Aktif Saat Ini</option>
+                                <option value="all">Semua Riwayat (Seluruh Token)</option>
+                            </select>
 
                             <select id="attendanceFilter" class="filter-select">
                                 <option value="all">Semua Perangkat</option>
@@ -1306,7 +1316,8 @@
                                     <option value="all">Semua Tanggal</option>
                                 </select>
 
-                                <select id="recapTokenFilter" onchange="renderAttendanceRecap()" class="filter-select !min-h-[36px] text-xs max-w-[220px]">
+                                <select id="recapTokenFilter" onchange="renderAttendanceRecap()" class="filter-select !min-h-[36px] text-xs max-w-[240px]">
+                                    <option value="active_tokens">Semua Token Aktif Saat Ini</option>
                                     <option value="all">Semua Ujian / Token</option>
                                 </select>
                             </div>
@@ -1469,6 +1480,21 @@ function formatISODateLabel(iso) {
     const [y, m, d] = iso.split("-").map(Number);
     const dt = new Date(y, m - 1, d);
     return dt.toLocaleDateString("id-ID", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+}
+
+function getActiveExamTokensSet() {
+    const set = new Set();
+    latestExamRecords.forEach(e => {
+        const tk = String(e.token || "").trim().toUpperCase();
+        if (e.isActive && tk) {
+            set.add(tk);
+        }
+    });
+    return set;
+}
+
+function getStudentEffectiveToken(attRecord) {
+    return String(attRecord.last_token || attRecord.exam_token || "").trim().toUpperCase();
 }
 
 /* =========================================================
@@ -2522,6 +2548,7 @@ window.printRoomAttendanceSheetAdmin = function(index) {
     const targetRoomNorm = normalizeRoomNumOnly(row.ruang);
     const targetClassNorm = String(row.kelas || "").toLowerCase().replace(/\s+/g, "");
     const examTitle = currentScheduleData?.title || "PENILAIAN AKHIR SEMESTER (PAS) BERBASIS CBT";
+    const activeTokens = getActiveExamTokensSet();
 
     const masterRoomStudents = currentMasterStudentList.filter(st => {
         const sRoom = normalizeRoomNumOnly(st.ruang);
@@ -2538,8 +2565,10 @@ window.printRoomAttendanceSheetAdmin = function(index) {
 
     latestAttendanceRecords.forEach(a => {
         const aRoom = normalizeRoomNumOnly(a.ruang);
+        const stToken = getStudentEffectiveToken(a);
+        const tokenMatches = activeTokens.size === 0 || activeTokens.has(stToken);
         const sameDate = !row.date || !a.checkinDateISO || a.checkinDateISO === row.date;
-        if (sameDate && targetRoomNorm && aRoom === targetRoomNorm) {
+        if (sameDate && tokenMatches && targetRoomNorm && aRoom === targetRoomNorm) {
             const key = String(a.nama || "").trim().toLowerCase();
             if (!presentMap.has(key)) {
                 presentMap.set(key, a.checkinTimeStr || "Hadir");
@@ -2571,8 +2600,10 @@ window.printRoomAttendanceSheetAdmin = function(index) {
 
     latestAttendanceRecords.forEach(a => {
         const aRoom = normalizeRoomNumOnly(a.ruang);
+        const stToken = getStudentEffectiveToken(a);
+        const tokenMatches = activeTokens.size === 0 || activeTokens.has(stToken);
         const sameDate = !row.date || !a.checkinDateISO || a.checkinDateISO === row.date;
-        if (sameDate && targetRoomNorm && aRoom === targetRoomNorm) {
+        if (sameDate && tokenMatches && targetRoomNorm && aRoom === targetRoomNorm) {
             const key = String(a.nama || "").trim().toLowerCase();
             if (!combinedMap.has(key)) {
                 combinedMap.set(key, { nis: a.nis || "-", nama: a.nama, kelas: a.kelas || row.kelas });
@@ -2897,10 +2928,12 @@ function normalizeRoomDescriptor(rawRuang, rawKelas = "") {
 function refreshRecapFilterOptions() {
     const dateSelect = document.getElementById("recapDateFilter");
     const tokenSelect = document.getElementById("recapTokenFilter");
+    const liveTokenSelect = document.getElementById("attendanceTokenFilter");
     if (!dateSelect || !tokenSelect) return;
 
     const prevDate = dateSelect.value || "all";
-    const prevToken = tokenSelect.value || "all";
+    const prevToken = tokenSelect.value || "active_tokens";
+    const prevLiveToken = liveTokenSelect?.value || "active_tokens";
     const todayISO = toLocalISODate(new Date());
 
     const dateSet = new Set();
@@ -2924,26 +2957,49 @@ function refreshRecapFilterOptions() {
 
     const tokenMap = new Map();
     latestExamRecords.forEach(e => {
-        if (e.token) {
-            tokenMap.set(e.token.toUpperCase(), e.displayName);
+        const tk = String(e.token || "").trim().toUpperCase();
+        if (tk) {
+            tokenMap.set(tk, {
+                name: e.displayName,
+                isActive: Boolean(e.isActive)
+            });
         }
     });
     latestAttendanceRecords.forEach(a => {
-        const tk = String(a.exam_token || "").trim().toUpperCase();
+        const tk = getStudentEffectiveToken(a);
         if (tk && !tokenMap.has(tk)) {
-            tokenMap.set(tk, "Ujian");
+            tokenMap.set(tk, { name: "Ujian", isActive: false });
         }
     });
 
-    let tokenHTML = `<option value="all">Semua Ujian / Token</option>`;
+    let tokenOptionsHTML = `
+        <option value="active_tokens">Semua Token Aktif Saat Ini</option>
+        <option value="all">Semua Ujian / Token</option>
+    `;
     Array.from(tokenMap.entries())
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .forEach(([tk, name]) => {
-            tokenHTML += `<option value="${escapeHTML(tk)}">${escapeHTML(tk)} — ${escapeHTML(name)}</option>`;
+        .sort((a, b) => {
+            if (a[1].isActive !== b[1].isActive) return a[1].isActive ? -1 : 1;
+            return a[0].localeCompare(b[0]);
+        })
+        .forEach(([tk, info]) => {
+            const statusTag = info.isActive ? " [AKTIF]" : "";
+            tokenOptionsHTML += `<option value="${escapeHTML(tk)}">${escapeHTML(tk)} — ${escapeHTML(info.name)}${statusTag}</option>`;
         });
-    tokenSelect.innerHTML = tokenHTML;
+
+    tokenSelect.innerHTML = tokenOptionsHTML;
     if (Array.from(tokenSelect.options).some(o => o.value === prevToken)) {
         tokenSelect.value = prevToken;
+    } else {
+        tokenSelect.value = "active_tokens";
+    }
+
+    if (liveTokenSelect) {
+        liveTokenSelect.innerHTML = tokenOptionsHTML;
+        if (Array.from(liveTokenSelect.options).some(o => o.value === prevLiveToken)) {
+            liveTokenSelect.value = prevLiveToken;
+        } else {
+            liveTokenSelect.value = "active_tokens";
+        }
     }
 }
 
@@ -2957,13 +3013,18 @@ window.setRecapViewMode = function(mode) {
 
 function getFilteredAttendanceForRecap() {
     const selectedDate = document.getElementById("recapDateFilter")?.value || "all";
-    const selectedToken = document.getElementById("recapTokenFilter")?.value || "all";
+    const selectedToken = document.getElementById("recapTokenFilter")?.value || "active_tokens";
+    const activeTokens = getActiveExamTokensSet();
 
     return latestAttendanceRecords.filter(item => {
         if (selectedDate !== "all" && item.checkinDateISO !== selectedDate) {
             return false;
         }
-        if (selectedToken !== "all" && String(item.exam_token || "").trim().toUpperCase() !== selectedToken) {
+        const stToken = getStudentEffectiveToken(item);
+        if (selectedToken === "active_tokens") {
+            return activeTokens.size > 0 && activeTokens.has(stToken);
+        }
+        if (selectedToken !== "all" && stToken !== selectedToken) {
             return false;
         }
         return true;
@@ -2977,9 +3038,8 @@ function buildRecapDatasets() {
 
     const uniqueAttendances = new Map();
     filteredRecords.forEach(rec => {
-        const nisKey = String(rec.nis || "").trim().toLowerCase();
-        const tokenKey = String(rec.exam_token || "").trim().toUpperCase();
-        const dedupKey = nisKey ? `${nisKey}__${tokenKey}` : rec.id;
+        const nisKey = String(rec.nis || rec.id || "").trim().toLowerCase();
+        const dedupKey = nisKey || rec.id;
         if (!uniqueAttendances.has(dedupKey)) {
             uniqueAttendances.set(dedupKey, rec);
         }
@@ -3066,7 +3126,7 @@ function buildRecapDatasets() {
         else rg.browser++;
         if (nisClean) rg.presentNisSet.add(nisClean);
 
-        const tk = String(rec.exam_token || "TANPA_TOKEN").trim().toUpperCase();
+        const tk = getStudentEffectiveToken(rec) || "TANPA_TOKEN";
         if (!examGroupMap.has(tk)) {
             const exMeta = examInfoByToken.get(tk);
             examGroupMap.set(tk, {
@@ -3309,7 +3369,7 @@ window.handleExportRecapExcel = function() {
         });
 
         const sheetDetailData = sortedDetail.map((d, idx) => {
-            const tk = String(d.exam_token || "").trim().toUpperCase();
+            const tk = getStudentEffectiveToken(d);
             return {
                 "No": idx + 1,
                 "Tanggal": d.checkinDateISO || "-",
@@ -3982,7 +4042,7 @@ function renderExamsList() {
 }
 
 /* =========================================================
-   LOAD EXAMS & ATTENDANCES (HEMAT KUOTA .GET)
+   LOAD EXAMS & ATTENDANCES (1 DOKUMEN TETAP PER NIS + FILTER TOKEN)
 ========================================================= */
 function listenExams() {
     db.collection("exams").get().then(snapshot => {
@@ -4003,6 +4063,7 @@ function listenExams() {
             updateSchedulePreviewUI();
             refreshRecapFilterOptions();
             renderExamsList();
+            renderAttendanceTable();
             renderAttendanceRecap();
             return;
         }
@@ -4065,6 +4126,7 @@ function listenExams() {
         updateSchedulePreviewUI();
         refreshRecapFilterOptions();
         renderExamsList();
+        renderAttendanceTable();
         renderAttendanceRecap();
 
         if (hasUnsyncedWithSchedule && currentScheduleData?.slots?.length) {
@@ -4076,19 +4138,83 @@ function listenExams() {
     });
 }
 
+function renderAttendanceTable() {
+    const tbody = document.getElementById("attendanceTableBody");
+    const count = document.getElementById("attendanceCount");
+    const stat = document.getElementById("statTotalAttendances");
+    if (!tbody) return;
+
+    const activeTokens = getActiveExamTokensSet();
+    const tokenFilter = document.getElementById("attendanceTokenFilter")?.value || "active_tokens";
+    const deviceFilter = document.getElementById("attendanceFilter")?.value || "all";
+    const keyword = (document.getElementById("attendanceSearch")?.value || "").trim().toLowerCase();
+
+    // Hitungan di kartu Overview selalu mencerminkan siswa yang hadir pada TOKEN AKTIF saat ini
+    const activeTokenStudentsCount = latestAttendanceRecords.filter(d => {
+        const tk = getStudentEffectiveToken(d);
+        return activeTokens.size > 0 && activeTokens.has(tk);
+    }).length;
+    if (stat) stat.textContent = `${activeTokenStudentsCount} Siswa`;
+
+    const filtered = latestAttendanceRecords.filter(data => {
+        const stToken = getStudentEffectiveToken(data);
+        if (tokenFilter === "active_tokens") {
+            if (activeTokens.size === 0 || !activeTokens.has(stToken)) return false;
+        } else if (tokenFilter !== "all") {
+            if (stToken !== tokenFilter) return false;
+        }
+
+        if (deviceFilter === "official" && !data.isOfficialApp) return false;
+        if (deviceFilter === "browser" && data.isOfficialApp) return false;
+
+        if (keyword) {
+            const hay = `${data.nis || ""} ${data.nama || ""} ${data.ruang || ""} ${data.kelas || ""} ${stToken}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+        }
+        return true;
+    });
+
+    if (count) count.textContent = `${filtered.length} Siswa`;
+
+    if (!filtered.length) {
+        const emptyMsg = (tokenFilter === "active_tokens" && activeTokens.size === 0)
+            ? "Belum ada token ujian yang sedang aktif saat ini."
+            : "Belum ada data presensi siswa pada filter token ini.";
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${emptyMsg}</td></tr>`;
+        return;
+    }
+
+    let html = "";
+    filtered.forEach(data => {
+        const distance = Number(data.distance_meters || 0);
+        const stToken = getStudentEffectiveToken(data) || "-";
+        const deviceBadge = data.isOfficialApp
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>App Resmi <span class="font-medium text-emerald-600/80">(${escapeHTML(data.osDetail)})</span></span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Browser/PC <span class="font-medium text-red-600/80">(${escapeHTML(data.osDetail)})</span></span>`;
+
+        html += `
+            <tr>
+                <td class="font-mono text-slate-400 font-semibold">${data.checkinTimeStr}</td>
+                <td class="font-mono font-extrabold text-indigo-600">${escapeHTML(data.nis || "-")}</td>
+                <td class="font-bold text-slate-800">${escapeHTML(data.nama || "-")}</td>
+                <td><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHTML(data.ruang || "-")}</span></td>
+                <td>${deviceBadge}</td>
+                <td class="font-mono font-extrabold text-emerald-600">${escapeHTML(stToken)}</td>
+                <td class="font-mono font-bold ${distance <= 200 ? "text-emerald-600" : "text-red-600"}">${distance}m</td>
+                <td><button type="button" onclick="hapusPresensi('${data.id}', '${escapeHTML(data.nama || "Siswa")}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-[10px] font-extrabold transition">Reset</button></td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+}
+
 function listenAttendances() {
     db.collection("attendances").get().then(snapshot => {
-        const tbody = document.getElementById("attendanceTableBody");
-        const count = document.getElementById("attendanceCount");
-        const stat = document.getElementById("statTotalAttendances");
-
-        count.textContent = `${snapshot.size} Siswa`;
-        stat.textContent = `${snapshot.size} Siswa`;
-
         if (snapshot.empty) {
             latestAttendanceRecords = [];
-            tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Belum ada data presensi yang masuk.</td></tr>`;
             refreshRecapFilterOptions();
+            renderAttendanceTable();
             renderAttendanceRecap();
             return;
         }
@@ -4097,7 +4223,7 @@ function listenAttendances() {
         snapshot.forEach(doc => {
             const data = doc.data();
             let timeStr = "-";
-            let dateISO = "";
+            let dateISO = data.date || "";
             let timeMs = 0;
 
             if (data.checkin_time) {
@@ -4105,7 +4231,7 @@ function listenAttendances() {
                 if (!isNaN(date.getTime())) {
                     timeMs = date.getTime();
                     timeStr = date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-                    dateISO = toLocalISODate(date);
+                    if (!dateISO) dateISO = toLocalISODate(date);
                 }
             }
 
@@ -4127,29 +4253,8 @@ function listenAttendances() {
         records.sort((a, b) => b.checkinTimeMs - a.checkinTimeMs);
         latestAttendanceRecords = records;
 
-        let html = "";
-        records.forEach(data => {
-            const distance = Number(data.distance_meters || 0);
-            const deviceBadge = data.isOfficialApp
-                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>App Resmi <span class="font-medium text-emerald-600/80">(${escapeHTML(data.osDetail)})</span></span>`
-                : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Browser/PC <span class="font-medium text-red-600/80">(${escapeHTML(data.osDetail)})</span></span>`;
-
-            html += `
-                <tr>
-                    <td class="font-mono text-slate-400 font-semibold">${data.checkinTimeStr}</td>
-                    <td class="font-mono font-extrabold text-indigo-600">${escapeHTML(data.nis || "-")}</td>
-                    <td class="font-bold text-slate-800">${escapeHTML(data.nama || "-")}</td>
-                    <td><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">${escapeHTML(data.ruang || "-")}</span></td>
-                    <td>${deviceBadge}</td>
-                    <td class="font-mono font-extrabold text-emerald-600">${escapeHTML(data.exam_token || "-")}</td>
-                    <td class="font-mono font-bold ${distance <= 200 ? "text-emerald-600" : "text-red-600"}">${distance}m</td>
-                    <td><button type="button" onclick="hapusPresensi('${data.id}', '${escapeHTML(data.nama || "Siswa")}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-[10px] font-extrabold transition">Reset</button></td>
-                </tr>
-            `;
-        });
-
-        tbody.innerHTML = html;
         refreshRecapFilterOptions();
+        renderAttendanceTable();
         renderAttendanceRecap();
     }).catch(error => {
         console.error("Error loading attendance:", error);
@@ -4243,6 +4348,7 @@ function setupFilters() {
     const examSort = document.getElementById("examSort");
     const examFilter = document.getElementById("examFilter");
     const attendanceSearch = document.getElementById("attendanceSearch");
+    const attendanceTokenFilter = document.getElementById("attendanceTokenFilter");
     const attendanceFilter = document.getElementById("attendanceFilter");
 
     function filterExams() {
@@ -4270,34 +4376,21 @@ function setupFilters() {
         });
     }
 
-    function filterAttendance() {
-        const keyword = (attendanceSearch.value || "").toLowerCase();
-        const filter = attendanceFilter.value;
-        document.querySelectorAll("#attendanceTableBody tr").forEach(row => {
-            const text = row.innerText.toLowerCase();
-            let visible = !keyword || text.includes(keyword);
-            if (filter === "official") visible = visible && text.includes("app resmi");
-            else if (filter === "browser") visible = visible && text.includes("browser");
-            row.style.display = visible ? "" : "none";
-        });
-    }
-
     examSearch.addEventListener("input", filterExams);
     examFilter.addEventListener("change", filterExams);
     examSort.addEventListener("change", () => {
         renderExamsList();
         filterExams();
     });
-    attendanceSearch.addEventListener("input", filterAttendance);
-    attendanceFilter.addEventListener("change", filterAttendance);
+    attendanceSearch.addEventListener("input", renderAttendanceTable);
+    attendanceTokenFilter?.addEventListener("change", renderAttendanceTable);
+    attendanceFilter.addEventListener("change", renderAttendanceTable);
 
     const observer = new MutationObserver(() => {
         filterExams();
-        filterAttendance();
     });
 
     observer.observe(document.getElementById("teacherActivityBody"), { childList: true });
-    observer.observe(document.getElementById("attendanceTableBody"), { childList: true });
 }
 
 function setupNavigation() {
